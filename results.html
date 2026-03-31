@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analysis Results – REALIFY AI</title>
+  <meta name="description" content="Full fake news analysis result — verdict, credibility score, emotion analysis, sources, pie chart and AI chatbot.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body class="page-results">
+
+  <!-- ── TOP NAV ── -->
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <a href="/" class="nav-logo" aria-label="REALIFY AI home">
+        <img src="{{ url_for('static', filename='images/realify-logo.png.jpeg') }}" alt="Realify AI" class="logo-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
+        <span class="fallback-text" style="display:none;">REALIFY AI</span>
+      </a>
+      <div class="nav-right">
+        <a href="javascript:void(0)" class="nav-link" id="view-workflow-btn">Work Flow</a>
+        <a href="javascript:void(0)" class="nav-link" id="view-features-btn">Features</a>
+        <a href="/analyze" class="nav-cta-btn">🔍 Analyze Another</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── PROGRESS BAR ── -->
+  <div class="progress-bar-wrap">
+    <div class="progress-bar" style="width: 100%"></div>
+  </div>
+
+  {% if errors %}
+  <div class="page-alerts">
+    {% for err in errors %}
+      <div class="alert-item">⚠️ {{ err }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- ═══════════════════════════════════════════
+       VERDICT HERO
+  ══════════════════════════════════════════════ -->
+  <section class="verdict-hero">
+    <div class="verdict-hero-inner">
+
+      <!-- Session Stats -->
+      <div class="session-mini-stats">
+        <div class="mini-stat">
+          <span>📊 Session Total</span>
+          <strong>{{ total_count }}</strong>
+        </div>
+        <div class="mini-stat real-stat">
+          <span>✅ Real</span>
+          <strong>{{ real_count }}</strong>
+        </div>
+        <div class="mini-stat fake-stat">
+          <span>❌ Fake</span>
+          <strong>{{ fake_count }}</strong>
+        </div>
+      </div>
+
+      <p class="verdict-eyebrow">Analysis Complete</p>
+
+      <div class="verdict-badge-wrap">
+        <div class="verdict-badge {{ label|lower }}" id="verdict-badge">
+          {% if label == 'REAL' %}✅{% elif label == 'FAKE' %}❌{% else %}⚠️{% endif %}
+          {{ label }}
+        </div>
+        <div class="confidence-ring">
+          <svg viewBox="0 0 120 120" class="conf-svg">
+            <circle class="conf-track" cx="60" cy="60" r="50"/>
+            <circle class="conf-fill {{ label|lower }}" cx="60" cy="60" r="50"
+              stroke-dasharray="{{ (confidence / 100 * 314.16)|round(1) }} 314.16"
+              stroke-dashoffset="0"/>
+          </svg>
+          <div class="conf-text">
+            <span class="conf-num">{{ confidence }}%</span>
+            <span class="conf-label">confidence</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick verdict pills -->
+      <div class="verdict-pills">
+        <span class="vpill">🌐 FactCheck: {{ 'Verified' if fast_check_normalized >= 0 else 'Not Verified' }}</span>
+        <span class="vpill">🤖 Groq: {{ ai_verdict }}</span>
+        <span class="vpill">🧠 ML: {{ 'REAL' if ml_score > 0 else 'FAKE' }}</span>
+        <span class="vpill">📐 Rules: {{ rule_score }} flags</span>
+        <span class="vpill">🎯 Similarity: {{ '%.0f'|format(sim_score*100) }}%</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+       MAIN RESULTS GRID
+  ══════════════════════════════════════════════ -->
+  <div class="results-wrapper">
+
+    <!-- ── ROW 1: Pie Chart + Emotions ── -->
+    <div class="results-row">
+
+      <!-- Pie Chart Card -->
+      <div class="result-card chart-card" id="chart-card">
+        <h2 class="card-title">📊 Weighted Score Breakdown</h2>
+        <p class="card-sub">Category detected: <strong>{{ weighted_result.category|default('general')|title }}</strong></p>
+        <div class="chart-container">
+          <canvas id="scorePieChart" aria-label="Weighted score breakdown pie chart"></canvas>
+        </div>
+        <div class="chart-legend" id="chart-legend"></div>
+      </div>
+
+      <!-- Emotion Card -->
+      <div class="result-card emotion-card" id="emotion-card">
+        <h2 class="card-title">😊 Emotion Analysis</h2>
+        <p class="card-sub">Detected emotional tone in the news text</p>
+        <div class="emotion-list">
+          {% for emo, val in emotions.items() %}
+          <div class="emotion-item">
+            <span class="emo-label">{{ emo }}</span>
+            <div class="emo-track">
+              <div class="emo-fill {{ emo|lower }}" style="width: {{ val }}%" data-val="{{ val }}"></div>
+            </div>
+            <span class="emo-val">{{ val }}%</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ROW 2: Source Scores + Articles ── -->
+    <div class="results-row">
+
+      <!-- Source Scores -->
+      <div class="result-card source-card" id="source-card">
+        <h2 class="card-title">📡 Source Verdicts</h2>
+        <div class="source-list">
+          <div class="source-row">
+            <span class="source-icon">🌐</span>
+            <span class="source-name">Fact Check API</span>
+            <span class="source-verdict {{ 'positive' if fast_check_normalized >= 0 else 'negative' }}">
+              {{ 'Verified' if fast_check_normalized >= 0 else 'Not Verified' }}
+            </span>
+          </div>
+          <div class="source-row">
+            <span class="source-icon">🤖</span>
+            <span class="source-name">Groq AI</span>
+            <span class="source-verdict {{ 'positive' if 'REAL' in ai_verdict else ('negative' if 'FAKE' in ai_verdict else 'neutral') }}">
+              {{ ai_verdict }}
+            </span>
+          </div>
+          <div class="source-row">
+            <span class="source-icon">🧠</span>
+            <span class="source-name">ML Model</span>
+            <span class="source-verdict {{ 'positive' if ml_score > 0 else 'negative' }}">
+              {{ 'REAL' if ml_score > 0 else 'FAKE' }}
+            </span>
+          </div>
+          <div class="source-row">
+            <span class="source-icon">📐</span>
+            <span class="source-name">Rule Engine</span>
+            <span class="source-verdict {{ 'negative' if rule_score > 2 else 'neutral' }}">
+              {{ rule_score }} suspicious pattern{{ 's' if rule_score != 1 else '' }}
+            </span>
+          </div>
+          <div class="source-row">
+            <span class="source-icon">🌍</span>
+            <span class="source-name">Language</span>
+            <span class="source-verdict neutral">{{ detected_lang|upper }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Related Articles -->
+      <div class="result-card articles-card" id="articles-card">
+        <h2 class="card-title">📰 Related News Articles</h2>
+        {% if articles %}
+        <div class="articles-list">
+          {% for a in articles %}
+          <a href="{{ a.url }}" target="_blank" rel="noopener" class="article-link">
+            <div class="article-body">
+              <strong>{{ a.title or 'Untitled Article' }}</strong>
+              {% if a.source %}
+              <span class="article-source">{{ a.source }}</span>
+              {% endif %}
+            </div>
+            <span class="article-score-badge">{{ a.score or 0 }}/100</span>
+          </a>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <span>🔎</span>
+          <p>No related news articles found for this claim.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- ── ROW 3: Wikipedia ── -->
+    {% if wikipedia_articles %}
+    <div class="result-card wiki-card" id="wiki-card">
+      <h2 class="card-title">📖 Wikipedia Matches</h2>
+      <p class="card-sub">Relevance: <strong>{{ '%.0f'|format(wikipedia_relevance*100) }}%</strong></p>
+      <div class="wiki-grid">
+        {% for w in wikipedia_articles %}
+        <details class="wiki-item">
+          <summary><strong>{{ w.title }}</strong></summary>
+          <p>{{ w.snippet|truncate(350) }}</p>
+        </details>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ── ROW 4: Weighted Scoring Table ── -->
+    <div class="result-card table-card" id="table-card">
+      <h2 class="card-title">⚖️ Priority Weighted Scoring Table</h2>
+      <div class="table-wrap">
+        <table class="score-table">
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>Score</th>
+              <th>Weight</th>
+              <th>Contribution</th>
+              <th>Signal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for source, comp in weighted_result.components.items() %}
+            <tr>
+              <td class="source-cell">
+                {% if source == 'fast_check' %}🔍 Fact Check API
+                {% elif source == 'wikipedia' %}📖 Wikipedia
+                {% elif source == 'groq' %}🤖 Groq AI
+                {% elif source == 'newsapi' %}📰 NewsAPI
+                {% elif source == 'ml_model' %}🧠 ML Model
+                {% else %}{{ source }}{% endif %}
+              </td>
+              <td>{{ '%.2f'|format(comp.score) }}</td>
+              <td>{{ (comp.weight*100)|int }}%</td>
+              <td>{{ '%.3f'|format(comp.contribution) }}</td>
+              <td>
+                <span class="signal-dot {{ 'pos' if comp.score > 0 else ('neg' if comp.score < 0 else 'neu') }}"></span>
+                {{ 'Positive' if comp.score > 0 else ('Negative' if comp.score < 0 else 'Neutral') }}
+              </td>
+            </tr>
+            {% endfor %}
+            <tr class="table-total">
+              <td><strong>FINAL SCORE</strong></td>
+              <td><strong>{{ '%.2f'|format(weighted_result.final_score) }}</strong></td>
+              <td>100%</td>
+              <td><strong>{{ '%.3f'|format(weighted_result.final_score) }}</strong></td>
+              <td>
+                <span class="verdict-inline {{ label|lower }}">{{ label }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── ROW 5: Initial AI Chat Answer ── -->
+    {% if chat_answer %}
+    <div class="result-card" id="initial-chat-card">
+      <h2 class="card-title">💬 AI Response to Your Question</h2>
+      <div class="ai-message-bubble">
+        <div class="ai-avatar">🤖</div>
+        <div class="ai-msg-text">{{ chat_answer }}</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ── ROW 6: INTERACTIVE CHATBOT ── -->
+    <div class="result-card chatbot-card" id="chatbot-card">
+      <h2 class="card-title">🤖 Ask the AI About This News</h2>
+      <p class="card-sub">Have more questions? Chat with the AI about the analyzed article.</p>
+
+      <div class="chat-window" id="chat-window" role="log" aria-live="polite">
+        <div class="chat-msg ai-msg">
+          <div class="chat-avatar">🤖</div>
+          <div class="chat-bubble">
+            Hello! I've analyzed this news article and reached a verdict of <strong>{{ label }}</strong> with {{ conf }}% confidence. Feel free to ask me anything about it!
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-input-row">
+        <input
+          type="text"
+          id="chat-input"
+          placeholder="Ask a question about this news…"
+          autocomplete="off"
+          aria-label="Chat question input"
+        />
+        <button id="chat-send-btn" class="chat-send-btn" aria-label="Send message">
+          <span id="chat-send-text">Send ➤</span>
+          <span id="chat-send-loading" hidden>…</span>
+        </button>
+      </div>
+      <div class="chat-hint">Press Enter or click Send to ask the AI</div>
+    </div>
+
+  </div><!-- /.results-wrapper -->
+
+  <!-- ── BOTTOM NAV ── -->
+  <div class="bottom-actions">
+    <a href="/analyze" class="btn-primary">🔍 Analyze Another Article</a>
+    <a href="/" class="btn-ghost">← Back to Home</a>
+  </div>
+
+  <!-- ── FOOTER ── -->
+  <footer class="site-footer">
+    <p>REALIFY AI © 2026 &nbsp;|&nbsp; Powered by Fact Check API · Groq AI · Wikipedia · NewsAPI · Machine Learning</p>
+  </footer>
+
+  <!-- Pass chart data to JS -->
+  <script>
+    window.REALIFY_CHART = {{ chart_data|tojson }};
+    window.REALIFY_LABEL = {{ label|tojson }};
+  </script>
+  <!-- ── WORKFLOW MODAL ── -->
+  <div class="modal-overlay" id="workflow-modal" aria-hidden="true">
+    <div class="modal-content">
+      <button class="modal-close" id="modal-close-btn" aria-label="Close modal">&times;</button>
+      <div class="modal-header">
+        <h2>Our Verification Work Flow</h2>
+        <p>Three simple steps to verify any news claim</p>
+      </div>
+      <div class="modal-steps">
+        <div class="modal-step-card">
+          <div class="modal-step-num">01</div>
+          <div class="modal-step-icon">✍️</div>
+          <h3>Paste Your News</h3>
+          <p>Copy and paste any news article, headline, or claim into our analysis form. You can also ask an optional follow-up question.</p>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-num">02</div>
+          <div class="modal-step-icon">⚙️</div>
+          <h3>AI Analyses It</h3>
+          <p>Our system runs 5 parallel verification engines — Fact Check API, Wikipedia, Groq AI, NewsAPI and an ML model — simultaneously.</p>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-num">03</div>
+          <div class="modal-step-icon">✅</div>
+          <h3>Get Full Results</h3>
+          <p>Receive a clear REAL / FAKE verdict backed by a pie-chart breakdown, emotion analysis, related articles, and an interactive chatbot.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── FEATURES MODAL ── -->
+  <div class="modal-overlay" id="features-modal" aria-hidden="true">
+    <div class="modal-content" style="max-width: 1000px;">
+      <button class="modal-close" aria-label="Close modal">&times;</button>
+      <div class="modal-header">
+        <h2>Six powerful tools working together in one seamless platform</h2>
+        <p>Cutting-edge AI and data analysis at your fingertips</p>
+      </div>
+      <div class="modal-steps" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+        <div class="modal-step-card">
+          <div class="modal-step-icon">🤖</div>
+          <h3>AI-Powered Detection</h3>
+          <p>Advanced machine learning algorithms combined with Groq AI deliver highly accurate fake-news verdicts in milliseconds.</p>
+          <div class="modal-step-tag">ML + Groq</div>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-icon">⚡</div>
+          <h3>Real-Time Analysis</h3>
+          <p>Instant verification using NewsAPI and multiple live data sources to check news authenticity the moment you paste it.</p>
+          <div class="modal-step-tag">Live Data</div>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-icon">📊</div>
+          <h3>Credibility Score</h3>
+          <p>Get a detailed confidence score, emotional analysis, and a full weighted breakdown across all verification sources.</p>
+          <div class="modal-step-tag">Priority Scoring</div>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-icon">💬</div>
+          <h3>AI Chat Support</h3>
+          <p>Ask follow-up questions about any analyzed article and get intelligent, context-aware responses powered by Groq AI.</p>
+          <div class="modal-step-tag">Interactive</div>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-icon">🔍</div>
+          <h3>Deep Insights</h3>
+          <p>Emotion detection, source analysis, Wikipedia cross-referencing, and suspicious pattern highlighting in news content.</p>
+          <div class="modal-step-tag">NLP</div>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-icon">📈</div>
+          <h3>Visual Analytics</h3>
+          <p>Interactive pie charts, emotion bars and weighted score tables help you understand why the AI reached its verdict.</p>
+          <div class="modal-step-tag">Charts</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>

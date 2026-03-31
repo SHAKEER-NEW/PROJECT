@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analyze News – REALIFY AI</title>
+  <meta name="description" content="Paste your news article or claim to get an instant AI-powered fake news verdict from REALIFY AI.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="page-analyze">
+
+  <!-- ── TOP NAV ── -->
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <a href="/" class="nav-logo" aria-label="REALIFY AI home">
+        <img src="{{ url_for('static', filename='images/realify-logo.png.jpeg') }}" alt="Realify AI" class="logo-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
+        <span class="fallback-text" style="display:none;">REALIFY AI</span>
+      </a>
+      <div class="nav-right">
+        <a href="javascript:void(0)" class="nav-link" id="view-workflow-btn">{{ _('workflow') }}</a>
+        <a href="javascript:void(0)" class="nav-link" id="view-features-btn">{{ _('features') }}</a>
+        <span class="nav-step">{{ _('step_2_title') }}</span>
+        
+        <!-- Language Switcher -->
+        <div class="lang-switcher">
+          <button class="lang-btn" aria-haspopup="true">
+            🌐 {{ get_lang_name(active_lang) }}
+          </button>
+          <div class="lang-dropdown">
+            <a href="/set_language/en" class="{% if active_lang == 'en' %}active{% endif %}">English</a>
+            <a href="/set_language/ta" class="{% if active_lang == 'ta' %}active{% endif %}">தமிழ் (Tamil)</a>
+            <a href="/set_language/hi" class="{% if active_lang == 'hi' %}active{% endif %}">हिन्दी (Hindi)</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── PROGRESS BAR ── -->
+  <div class="progress-bar-wrap">
+    <div class="progress-bar" style="width: 66%"></div>
+  </div>
+
+  <!-- ── MAIN LAYOUT ── -->
+  <main class="analyze-main">
+
+    <!-- Left: Form -->
+    <div class="analyze-form-col">
+      <div class="analyze-header">
+        <div class="analyze-icon">📰</div>
+        <h1>{{ _('analyze_header_title') }}</h1>
+        <p class="analyze-sub">{{ _('analyze_header_sub') }}</p>
+      </div>
+
+      {% if errors %}
+        <div class="alert-box">
+          {% for err in errors %}
+            <div class="alert-item">⚠️ {{ err }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post" action="/analyze" class="news-form" id="news-form" novalidate>
+
+        <!-- Text Area -->
+        <div class="form-field" id="field-text">
+          <label for="news-text">
+            {{ _('field_news_label') }}
+            <span class="label-required">*</span>
+          </label>
+          <div class="textarea-wrap">
+            <textarea
+              id="news-text"
+              name="text"
+              rows="9"
+              maxlength="5000"
+              placeholder="{{ _('field_news_placeholder') }}"
+              required
+            ></textarea>
+            <div class="char-counter"><span id="char-count">0</span> / 5000</div>
+          </div>
+        </div>
+
+        <!-- Optional Question -->
+        <div class="form-field" id="field-question">
+          <label for="follow-up">
+            {{ _('field_question_label') }}
+            <span class="label-optional">{{ _('field_question_opt') }}</span>
+          </label>
+          <input
+            id="follow-up"
+            name="question"
+            type="text"
+            placeholder="{{ _('field_question_placeholder') }}"
+            autocomplete="off"
+          />
+          <div class="field-hint">{{ _('field_question_hint') }}</div>
+        </div>
+
+        <button type="submit" class="submit-btn" id="submit-btn">
+          <span class="btn-text">🔍 {{ _('submit_analyze') }}</span>
+          <span class="btn-loading" hidden>
+            <svg class="spinner" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke-width="3"/></svg>
+            {{ _('analyzing_spinner') }}
+          </span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Right: Tips Panel -->
+    <aside class="tips-col" aria-label="Tips">
+      <div class="tips-card">
+        <h2>{{ _('tips_title') }}</h2>
+        <ul class="tips-list">
+          <li>
+            <span class="tip-icon">📋</span>
+            <div>
+              <strong>{{ _('tip_1_title') }}</strong><br>
+              {{ _('tip_1_desc') }}
+            </div>
+          </li>
+          <li>
+            <span class="tip-icon">🔗</span>
+            <div>
+              <strong>{{ _('feature_5_title') }}</strong><br>
+              {{ _('feature_5_desc') }}
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Source Weights -->
+      <div class="weights-card">
+        <h2>{{ _('weights_title') }}</h2>
+        <p class="weights-sub">{{ _('weights_sub') }}</p>
+        <div class="weight-row">
+          <span>🔍 Fact Check API</span>
+          <div class="weight-bar-wrap">
+            <div class="weight-bar" style="width:40%"></div>
+          </div>
+          <span class="weight-pct">40%</span>
+        </div>
+        <div class="weight-row">
+          <span>📰 NewsAPI</span>
+          <div class="weight-bar-wrap">
+            <div class="weight-bar" style="width:20%"></div>
+          </div>
+          <span class="weight-pct">20%</span>
+        </div>
+        <div class="weight-row">
+          <span>📖 Wikipedia</span>
+          <div class="weight-bar-wrap">
+            <div class="weight-bar" style="width:20%"></div>
+          </div>
+          <span class="weight-pct">20%</span>
+        </div>
+        <div class="weight-row">
+          <span>🤖 Groq AI</span>
+          <div class="weight-bar-wrap">
+            <div class="weight-bar" style="width:12%"></div>
+          </div>
+          <span class="weight-pct">12%</span>
+        </div>
+        <div class="weight-row">
+          <span>🧠 ML Model</span>
+          <div class="weight-bar-wrap">
+            <div class="weight-bar" style="width:8%"></div>
+          </div>
+          <span class="weight-pct">8%</span>
+        </div>
+        <p class="weights-note">{{ _('weights_note') }}</p>
+        
+        <!-- System Infrastructure Status -->
+        {% if system_stats.is_active %}
+        <div class="system-sync-status">
+          <div class="sync-item">
+            <span class="sync-icon">🔄</span>
+            <span class="sync-label">{{ _('auto_updated_at') }}</span>
+            <span class="sync-value">{{ system_stats.last_update }}</span>
+          </div>
+          <div class="sync-item">
+            <span class="sync-icon">🧠</span>
+            <span class="sync-label">{{ _('knowledge_base') }}</span>
+            <span class="sync-value">{{ "{:,}".format(system_stats.total_samples) }}</span>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <p>{{ _('footer_text') }}</p>
+  </footer>
+
+  <!-- ── WORKFLOW MODAL ── -->
+  <div class="modal-overlay" id="workflow-modal" aria-hidden="true">
+    <div class="modal-content">
+      <button class="modal-close" id="modal-close-btn" aria-label="Close modal">&times;</button>
+      <div class="modal-header">
+        <h2>Our Verification Work Flow</h2>
+        <p>Three simple steps to verify any news claim</p>
+      </div>
+      <div class="modal-steps">
+        <div class="modal-step-card">
+          <div class="modal-step-num">01</div>
+          <div class="modal-step-icon">✍️</div>
+          <h3>Paste Your News</h3>
+          <p>Copy and paste any news article, headline, or claim into our analysis form. You can also ask an optional follow-up question.</p>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-num">02</div>
+          <div class="modal-step-icon">⚙️</div>
+          <h3>AI Analyses It</h3>
+          <p>Our system runs 5 parallel verification engines — Fact Check API, Wikipedia, Groq AI, NewsAPI and an ML model — simultaneously.</p>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-num">03</div>
+          <div class="modal-step-icon">✅</div>
+          <h3>Get Full Results</h3>
+          <p>Receive a clear REAL / FAKE verdict backed by a pie-chart breakdown, emotion analysis, related articles, and an interactive chatbot.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── FEATURES MODAL ── -->
+  <div class="modal-overlay" id="features-modal" aria-hidden="true">
+    <div class="modal-content" style="max-width: 1000px;">
+      <button class="modal-close" aria-label="Close modal">&times;</button>
+      <div class="modal-header">
+        <h2>Six powerful tools working together in one seamless platform</h2>
+        <p>Cutting-edge AI and data analysis at your fingertips</p>
+      </div>
+      <div class="modal-steps" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+        <div class="modal-step-card">
+          <div class="modal-step-icon">🤖</div>
+          <h3>AI-Powered Detection</h3>
+          <p>Advanced machine learning algorithms combined with Groq AI deliver highly accurate fake-news verdicts in milliseconds.</p>
+          <div class="modal-step-tag">ML + Groq</div>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-icon">⚡</div>
+          <h3>Real-Time Analysis</h3>
+          <p>Instant verification using NewsAPI and multiple live data sources to check news authenticity the moment you paste it.</p>
+          <div class="modal-step-tag">Live Data</div>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-icon">📊</div>
+          <h3>Credibility Score</h3>
+          <p>Get a detailed confidence score, emotional analysis, and a full weighted breakdown across all verification sources.</p>
+          <div class="modal-step-tag">Priority Scoring</div>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-icon">💬</div>
+          <h3>AI Chat Support</h3>
+          <p>Ask follow-up questions about any analyzed article and get intelligent, context-aware responses powered by Groq AI.</p>
+          <div class="modal-step-tag">Interactive</div>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-icon">🔍</div>
+          <h3>Deep Insights</h3>
+          <p>Emotion detection, source analysis, Wikipedia cross-referencing, and suspicious pattern highlighting in news content.</p>
+          <div class="modal-step-tag">NLP</div>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-icon">📈</div>
+          <h3>Visual Analytics</h3>
+          <p>Interactive pie charts, emotion bars and weighted score tables help you understand why the AI reached its verdict.</p>
+          <div class="modal-step-tag">Charts</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>

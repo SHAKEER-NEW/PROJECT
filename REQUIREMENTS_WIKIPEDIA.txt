@@ -1,0 +1,170 @@
+# Additional Requirements for Wikipedia Integration & Weighted Scoring
+
+## New Dependencies to Install
+
+These packages are required for the new Wikipedia integration and weighted scoring system:
+
+```bash
+pip install requests>=2.28.0
+pip install pandas>=1.5.0
+```
+
+## Complete requirements.txt snippet:
+
+```
+# Existing packages (keep all of these)
+streamlit>=1.28.0
+plotly>=5.14.0
+scikit-learn>=1.3.0
+langdetect>=1.0.9
+requests>=2.28.0
+pandas>=1.5.0
+# ... other existing packages
+
+# AI/API Providers (existing)
+groq>=0.4.0
+openai>=0.28.0
+google-api-python-client>=2.100.0
+# ... other existing packages
+```
+
+## Installation Steps:
+
+1. **Install new packages:**
+   ```bash
+   pip install requests pandas
+   ```
+
+2. **Verify installation:**
+   ```bash
+   python -c "import requests; import pandas; print('✅ All dependencies installed')"
+   ```
+
+3. **Test Wikipedia API:**
+   ```bash
+   python -c "from utils.wikipedia_api import search_wikipedia; print(search_wikipedia('Albert Einstein')[:1])"
+   ```
+
+4. **Test Weighted Scorer:**
+   ```bash
+   python -c "from utils.weighted_scorer import WeightedScorer; scorer = WeightedScorer(); print('✅ WeightedScorer loaded')"
+   ```
+
+## Existing Packages (Should Already Have):
+
+- streamlit
+- plotly
+- scikit-learn
+- langdetect
+- numpy
+- pandas (might need to ensure latest version)
+
+## Version Compatibility:
+
+- **Python:** 3.8 or higher
+- **requests:** 2.28.0+ (stable, widely compatible)
+- **pandas:** 1.5.0+ (for DataFrame display in UI)
+
+## Installation for Development:
+
+If you want the latest stable versions:
+
+```bash
+pip install --upgrade requests pandas
+```
+
+## Docker/Deployment:
+
+Add to your Dockerfile or deployment requirements:
+
+```dockerfile
+RUN pip install requests==2.28.1 pandas==1.5.3
+```
+
+## Verification Script:
+
+Create `test_dependencies.py`:
+
+```python
+#!/usr/bin/env python
+"""Test that all Wikipedia integration dependencies are installed"""
+
+import sys
+
+try:
+    import requests
+    print(f"✅ requests {requests.__version__}")
+except ImportError:
+    print("❌ requests not installed")
+    sys.exit(1)
+
+try:
+    import pandas
+    print(f"✅ pandas {pandas.__version__}")
+except ImportError:
+    print("❌ pandas not installed")
+    sys.exit(1)
+
+try:
+    from utils.wikipedia_api import verify_claim_with_wikipedia
+    print("✅ Wikipedia API module imported")
+except ImportError as e:
+    print(f"❌ Wikipedia API import failed: {e}")
+    sys.exit(1)
+
+try:
+    from utils.weighted_scorer import WeightedScorer
+    print("✅ Weighted Scorer module imported")
+except ImportError as e:
+    print(f"❌ Weighted Scorer import failed: {e}")
+    sys.exit(1)
+
+print("\n✅ All dependencies successfully installed!")
+print("\n📊 Weighted Scorer Configuration:")
+scorer = WeightedScorer()
+for source, weight in scorer.WEIGHTS.items():
+    print(f"  {source}: {weight*100:.0f}%")
+```
+
+Run it:
+```bash
+python test_dependencies.py
+```
+
+## Troubleshooting:
+
+### Error: "No module named 'requests'"
+```bash
+pip install requests
+```
+
+### Error: "No module named 'pandas'"
+```bash
+pip install pandas
+```
+
+### Error: "requests.exceptions.ConnectionError"
+- This is a runtime error, not a dependency issue
+- Means internet connection or Wikipedia API is down
+- Run the test when internet is available
+
+### Error: "ModuleNotFoundError: utils"
+- Make sure you're running Streamlit from the project root
+- ```bash
+  cd "path/to/fake_news_ai"
+  streamlit run app.py
+  ```
+
+## Optional Performance Enhancement:
+
+For faster Wikipedia searches, install:
+```bash
+pip install cachetools>=5.3.0
+```
+
+Then enable caching in `wikipedia_api.py` (optional optimization)
+
+---
+
+**Last Updated:** March 25, 2026  
+**Status:** ✅ Ready for Production

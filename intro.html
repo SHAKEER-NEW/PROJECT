@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>REALIFY AI – Detect Fake News with Advanced AI</title>
+  <meta name="description" content="REALIFY AI uses cutting-edge machine learning, Groq AI, Wikipedia, and NewsAPI to detect fake news with high accuracy in seconds.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="page-intro">
+
+  <!-- ── Animated Background Particles ── -->
+  <div class="particles" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+  </div>
+
+  <!-- ── NAV ── -->
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <a href="/" class="nav-logo" aria-label="REALIFY AI home">
+        <img src="{{ url_for('static', filename='images/realify-logo.png.jpeg') }}" alt="Realify" class="logo-img" onerror="this.style.display='none';" />
+        <img src="{{ url_for('static', filename='images/realify-text.png') }}" alt="REALIFY AI" class="logo-text" onerror="this.style.display='none'; this.parentElement.querySelector('.fallback-text').style.display='inline';" />
+        <span class="fallback-text" style="display:none;">REALIFY AI</span>
+      </a>
+      <div class="nav-right">
+        <a href="javascript:void(0)" class="nav-link" id="view-workflow-btn">{{ _('workflow') }}</a>
+        <a href="javascript:void(0)" class="nav-link" id="view-features-btn">{{ _('features') }}</a>
+        
+        <!-- Language Switcher -->
+        <div class="lang-switcher">
+          <button class="lang-btn" aria-haspopup="true">
+            🌐 {{ get_lang_name(active_lang) }}
+          </button>
+          <div class="lang-dropdown">
+            <a href="/set_language/en" class="{% if active_lang == 'en' %}active{% endif %}">English</a>
+            <a href="/set_language/ta" class="{% if active_lang == 'ta' %}active{% endif %}">தமிழ் (Tamil)</a>
+            <a href="/set_language/hi" class="{% if active_lang == 'hi' %}active{% endif %}">हिन्दी (Hindi)</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── HERO ── -->
+  <header class="hero-section">
+    <div class="hero-content">
+      <div class="hero-badge">{{ _('hero_badge') }}</div>
+      <h1 class="hero-title">
+        {{ _('hero_title_1') }}<br>
+        <span class="gradient-text">{{ _('hero_title_2') }}</span>
+      </h1>
+      <p class="hero-subtitle">
+        {{ _('hero_subtitle') }}
+      </p>
+      <div class="hero-actions">
+        <a href="/analyze" class="btn-primary" id="hero-cta">
+          {{ _('analyze_btn') }}
+        </a>
+        <a href="javascript:void(0)" class="btn-ghost" id="hero-features-btn">{{ _('explore_features') }}</a>
+      </div>
+
+      <!-- Session Stats Pills -->
+      {% if total_count > 0 or system_stats.is_active %}
+      <div class="session-stats">
+        {% if system_stats.is_active %}
+          <div class="stat-pill update" title="Last Model Retraining">
+            <span class="stat-label">{{ _('auto_updated_at') }}</span>
+            <span class="stat-num">{{ system_stats.last_update }}</span>
+          </div>
+          <div class="stat-pill samples" title="Total Training Samples">
+            <span class="stat-label">{{ _('knowledge_base') }}</span>
+            <span class="stat-num">{{ "{:,}".format(system_stats.total_samples) }}</span>
+          </div>
+        {% endif %}
+        
+        {% if total_count > 0 %}
+          <div class="stat-pill">
+            <span class="stat-num">{{ total_count }}</span>
+            <span class="stat-label">{{ _('session_analyzed') }}</span>
+          </div>
+          <div class="stat-pill real">
+            <span class="stat-num">{{ real_count }}</span>
+            <span class="stat-label">{{ _('session_real') }}</span>
+          </div>
+          <div class="stat-pill fake">
+            <span class="stat-num">{{ fake_count }}</span>
+            <span class="stat-label">{{ _('session_fake') }}</span>
+          </div>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Hero Illustration -->
+    <div class="hero-visual" aria-hidden="true">
+      <div class="glow-ring ring-1"></div>
+      <div class="glow-ring ring-2"></div>
+      <div class="glow-ring ring-3"></div>
+      <div class="hero-icon-center">🛡️</div>
+    </div>
+  </header>
+
+
+  <!-- ── FOOTER ── -->
+  <footer class="site-footer">
+    <p>{{ _('footer_text') }}</p>
+  </footer>
+
+  <!-- ── WORKFLOW MODAL ── -->
+  <div class="modal-overlay" id="workflow-modal" aria-hidden="true">
+    <div class="modal-content">
+      <button class="modal-close" id="modal-close-btn" aria-label="Close modal">&times;</button>
+      <div class="modal-header">
+        <h2>{{ _('workflow_modal_title') }}</h2>
+        <p>{{ _('workflow_modal_sub') }}</p>
+      </div>
+      <div class="modal-steps">
+        <div class="modal-step-card">
+          <div class="modal-step-num">01</div>
+          <div class="modal-step-icon">✍️</div>
+          <h3>{{ _('step_01_title') }}</h3>
+          <p>{{ _('step_01_desc') }}</p>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-num">02</div>
+          <div class="modal-step-icon">⚙️</div>
+          <h3>{{ _('step_02_title') }}</h3>
+          <p>{{ _('step_02_desc') }}</p>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-num">03</div>
+          <div class="modal-step-icon">✅</div>
+          <h3>{{ _('step_03_title') }}</h3>
+          <p>{{ _('step_03_desc') }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── FEATURES MODAL ── -->
+  <div class="modal-overlay" id="features-modal" aria-hidden="true">
+    <div class="modal-content" style="max-width: 1000px;">
+      <button class="modal-close" aria-label="Close modal">&times;</button>
+      <div class="modal-header">
+        <h2>{{ _('features_modal_header') }}</h2>
+        <p>{{ _('tagline') }}</p>
+      </div>
+      <div class="modal-steps" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+        <div class="modal-step-card">
+          <div class="modal-step-icon">🤖</div>
+          <h3>{{ _('feature_1_title') }}</h3>
+          <p>{{ _('feature_1_desc') }}</p>
+          <div class="modal-step-tag">ML + Groq</div>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-icon">⚡</div>
+          <h3>{{ _('feature_2_title') }}</h3>
+          <p>{{ _('feature_2_desc') }}</p>
+          <div class="modal-step-tag">Live Data</div>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-icon">📊</div>
+          <h3>{{ _('feature_3_title') }}</h3>
+          <p>{{ _('feature_3_desc') }}</p>
+          <div class="modal-step-tag">Priority Scoring</div>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-icon">💬</div>
+          <h3>{{ _('feature_4_title') }}</h3>
+          <p>{{ _('feature_4_desc') }}</p>
+          <div class="modal-step-tag">Interactive</div>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-icon">🔍</div>
+          <h3>{{ _('feature_5_title') }}</h3>
+          <p>{{ _('feature_5_desc') }}</p>
+          <div class="modal-step-tag">NLP</div>
+        </div>
+        <div class="modal-step-card">
+          <div class="modal-step-icon">📈</div>
+          <h3>{{ _('feature_6_title') }}</h3>
+          <p>{{ _('feature_6_desc') }}</p>
+          <div class="modal-step-tag">Charts</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>
